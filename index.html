@@ -170,7 +170,9 @@
       <label class="opt"><input type="radio" name="Payment" value="International"><span>International</span></label></div></fieldset>
     <label class="fld" id="f-country"><span class="lab">Country</span><input class="inp" name="Country" autocomplete="country-name" maxlength="80"></label>
     
-    <div class="mt-6 grid gap-3 sm:grid-cols-2"><button value="wa" class="btn btn-lime whitespace-nowrap"><svg class="ico"><use href="#i-wa"/></svg>Send by WhatsApp</button><button value="mail" class="btn btn-glass whitespace-nowrap"><svg class="ico"><use href="#i-mail"/></svg>Send by email</button></div>
+    <input type="text" name="website" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p class="mt-5 text-[14px] text-soft">Your details are saved so Kerolos can reply to you.</p>
+    <div class="mt-3 grid gap-3 sm:grid-cols-2"><button value="wa" class="btn btn-lime whitespace-nowrap"><svg class="ico"><use href="#i-wa"/></svg>Send by WhatsApp</button><button value="mail" class="btn btn-glass whitespace-nowrap"><svg class="ico"><use href="#i-mail"/></svg>Send by email</button></div>
     <p id="msg" role="status" class="mt-4 rounded-xl border border-lime/40 bg-lime/10 p-3.5 text-[15px]" hidden></p>
   </form>
 </dialog>
@@ -298,8 +300,13 @@ all('[data-request]').forEach(b => { b.onclick = () => ask(b.dataset.request); }
 all('[data-close]').forEach(b => { b.onclick = () => b.closest('dialog').close(); });
 all('dialog').forEach(d => { let down = false; d.addEventListener('pointerdown', e => { down = e.target === d; }); d.addEventListener('click', e => { if (e.target === d && down) d.close(); }); });
 F.addEventListener('input', () => { $('msg').hidden = true; }); F.addEventListener('change', e => { if (e.target.type === 'radio') sync(); if (e.target.dataset.k === 'academic') $('app').selectedIndex = 0; });
+const SHEET = 'https://script.google.com/macros/s/AKfycbxsZapSrTNfN8T9POaDyaLUtbyADPULXefLzVlHlCFnDFQIyOz920UHDOMWZv9OOGnq/exec'; let saved = '';
+function save(by) {
+  const d = Object.fromEntries(facts()), key = JSON.stringify(d); if (!SHEET.startsWith('https') || key === saved) return; saved = key;
+  fetch(SHEET, { method: 'POST', keepalive: true, body: JSON.stringify({ ...d, 'Sent by': by, website: field('website').value }) }).then(r => r.json()).then(j => { if (!j.ok) throw Error('not saved'); }).catch(err => { saved = ''; console.warn('Sheet:', err.message); });
+}
 F.addEventListener('submit', e => {
-  e.preventDefault(); const sub = encodeURIComponent('HydroVisual Suite license request: ' + field('License').value), body = encodeURIComponent(HELLO());
+  e.preventDefault(); const sub = encodeURIComponent('HydroVisual Suite license request: ' + field('License').value), body = encodeURIComponent(HELLO()); save(e.submitter && e.submitter.value === 'mail' ? 'Email' : 'WhatsApp');
   if (e.submitter && e.submitter.value === 'mail') {
     location.href = `mailto:${MAIL}?subject=${sub}&body=${body.replace(/%0A/g, '%0D%0A')}`;
     $('msg').innerHTML = `Your email app opens with the request ready. Press send there. If nothing opened, <a class="font-bold text-lime underline underline-offset-4" target="_blank" rel="noopener" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=${MAIL}&amp;su=${sub}&amp;body=${body}">open it in Gmail</a>, or write to ${MAIL}.`;
